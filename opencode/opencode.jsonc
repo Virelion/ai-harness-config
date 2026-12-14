@@ -1,23 +1,11 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "ollama/qwen-coder-hybrid:latest",
+  "model": "ollama/qwen-copilot-thinking:0.3.1",
   "compaction": {
     "auto": true,
     "buffer": "15%",
     "keep": {
       "tokens": 8000
-    }
-  },
-  "providers": {
-    "ollama": {
-      "models": {
-        "qwen-coder-hybrid:latest": {
-          "limit": {
-            "context": 32768,
-            "output": 8192
-          }
-        }
-      }
     }
   },
   "permissions": [

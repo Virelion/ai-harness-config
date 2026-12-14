@@ -11,18 +11,18 @@
   ],
   "models": [
     {
-      "id": "qwen-copilot-thinking:0.3.0",
+      "id": "qwen-copilot-thinking:0.3.1",
       "provider": "ollama-http-127.0.0.1-11434",
-      "wireModel": "qwen-copilot-thinking:0.3.0",
-      "name": "qwen-copilot-thinking:0.3.0",
-      "maxContextWindowTokens": 262144,
+      "wireModel": "qwen-copilot-thinking:0.3.1",
+      "name": "qwen-copilot-thinking:0.3.1",
+      "maxContextWindowTokens": 32768,
       "capabilities": {
         "supports": {
           "vision": true,
           "toolCalls": true
         },
         "limits": {
-          "max_context_window_tokens": 262144
+          "max_context_window_tokens": 32768
         }
       },
       "metadata": {

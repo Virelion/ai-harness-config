@@ -4,9 +4,9 @@
   "firstLaunchAt": "2026-11-19T22:18:13.346Z",
   "reasoningSummariesCleanupDone": true,
   "recentModelIds": [
-    "ollama-http-127.0.0.1-11434/qwen-copilot-thinking:0.3.0",
-    "qwen-copilot-thinking:0.3.0",
-    "qwen-copilot-thinking:0.2.0"
+    "ollama-http-127.0.0.1-11434/qwen-copilot-thinking:0.3.1",
+    "qwen-copilot-thinking:0.3.1",
+    "qwen-copilot-thinking:0.3.0"
   ],
   "custom_providers": [
     {
