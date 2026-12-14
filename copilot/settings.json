@@ -1,0 +1,34 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(/**)",
+      "Edit(/**)",
+
+      "Shell(./gradlew *)",
+      "Shell(git status)",
+      "Shell(git diff *)",
+      "Shell(git log *)",
+      "Shell(git branch *)",
+
+      "Shell(ls *)",
+      "Shell(cat *)",
+      "Shell(head *)",
+      "Shell(tail *)",
+      "Shell(grep *)",
+      "Shell(rg *)",
+      "Shell(find *)",
+      "Shell(wc *)"
+    ],
+    "deny": [
+      "Read(**/.env*)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/secrets/**)",
+
+      "Shell(rm -rf *)",
+      "Shell(sudo *)",
+      "Shell(git push *)",
+      "Shell(git reset --hard *)"
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+// User settings belong in settings.json.
+// This file is managed automatically.
+{
+  "firstLaunchAt": "2026-11-19T22:18:13.346Z",
+  "reasoningSummariesCleanupDone": true,
+  "recentModelIds": [
+    "ollama-http-127.0.0.1-11434/qwen-copilot-thinking:0.3.0",
+    "qwen-copilot-thinking:0.3.0",
+    "qwen-copilot-thinking:0.2.0"
+  ],
+  "custom_providers": [
+    {
+      "name": "ollama",
+      "base_url": "http://localhost:11434/v1",
+      "api_key": "ollama",
+      "models": [
+        {
+          "id": "qwen-copilot:35b-moe",
+          "name": "Qwen 3.6 35B MoE",
+          "context_window": 32768,
+          "max_output_tokens": 8192
+        }
+      ]
+    }
+  ]
+}

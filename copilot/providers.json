@@ -1,0 +1,36 @@
+{
+  "providers": [
+    {
+      "name": "ollama-http-127.0.0.1-11434",
+      "type": "openai",
+      "wireApi": "completions",
+      "transport": "http",
+      "baseUrl": "http://127.0.0.1:11434/v1",
+      "modelProvider": "ollama"
+    }
+  ],
+  "models": [
+    {
+      "id": "qwen-copilot-thinking:0.3.0",
+      "provider": "ollama-http-127.0.0.1-11434",
+      "wireModel": "qwen-copilot-thinking:0.3.0",
+      "name": "qwen-copilot-thinking:0.3.0",
+      "maxContextWindowTokens": 262144,
+      "capabilities": {
+        "supports": {
+          "vision": true,
+          "toolCalls": true
+        },
+        "limits": {
+          "max_context_window_tokens": 262144
+        }
+      },
+      "metadata": {
+        "providerDigest": "21eeccac74e356d8cb63838843fa5bc2edb461496967c7eeddb31d133af539f9",
+        "providerInstanceId": "ollama:http://127.0.0.1:11434",
+        "providerKind": "ollama",
+        "adapterId": "ollama"
+      }
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "locations": {
+    "/home/mziemba/git/buildata": {
+      "tool_approvals": [
+        {
+          "kind": "write"
+        },
+        {
+          "kind": "commands",
+          "commandIdentifiers": [
+            "./gradlew"
+          ]
+        },
+        {
+          "kind": "commands",
+          "commandIdentifiers": [
+            "git add"
+          ]
+        },
+        {
+          "kind": "commands",
+          "commandIdentifiers": [
+            "awk"
+          ]
+        }
+      ]
+    },
+    "/home/mziemba/git/local-coding-AI": {
+      "tool_approvals": [
+        {
+          "kind": "write"
+        }
+      ]
+    }
+  }
+}
