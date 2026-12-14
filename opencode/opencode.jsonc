@@ -8,6 +8,18 @@
       "tokens": 8000
     }
   },
+  "providers": {
+    "ollama": {
+      "models": {
+        "qwen-copilot-thinking:0.3.1": {
+          "limit": {
+            "context": 32768,
+            "output": 8192
+          }
+        }
+      }
+    }
+  },
   "permissions": [
     // Ask before running shell commands by default.
     { "action": "shell", "resource": "*", "effect": "ask" },
