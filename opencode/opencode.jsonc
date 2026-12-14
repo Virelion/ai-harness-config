@@ -44,9 +44,16 @@
     { "action": "shell", "resource": "printf *", "effect": "allow" },
     { "action": "shell", "resource": "sort *", "effect": "allow" },
     { "action": "shell", "resource": "uniq *", "effect": "allow" },
+    { "action": "shell", "resource": "sleep *", "effect": "allow" },
+    { "action": "shell", "resource": "true *", "effect": "allow" },
 
     // Allow git commands for inspection/workflow, but ask before committing and publishing.
     { "action": "shell", "resource": "git *", "effect": "allow" },
+
+    // Allow Godot 4 CLI commands.
+    { "action": "shell", "resource": "godot-4 *", "effect": "allow" },
+    { "action": "shell", "resource": "timeout *", "effect": "allow" },
+
     { "action": "shell", "resource": "git commit *", "effect": "ask" },
     { "action": "shell", "resource": "git push *", "effect": "ask" },
     { "action": "shell", "resource": "git merge *", "effect": "ask" },
