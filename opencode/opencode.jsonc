@@ -46,6 +46,7 @@
     { "action": "shell", "resource": "find *", "effect": "allow" },
     { "action": "shell", "resource": "grep *", "effect": "allow" },
     { "action": "shell", "resource": "rg *", "effect": "allow" },
+    { "action": "shell", "resource": "sed -n *", "effect": "allow" },
     { "action": "shell", "resource": "tree *", "effect": "allow" },
     { "action": "shell", "resource": "file *", "effect": "allow" },
     { "action": "shell", "resource": "stat *", "effect": "allow" },
