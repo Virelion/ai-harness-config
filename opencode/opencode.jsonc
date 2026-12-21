@@ -51,6 +51,7 @@
     { "action": "shell", "resource": "file *", "effect": "allow" },
     { "action": "shell", "resource": "stat *", "effect": "allow" },
     { "action": "shell", "resource": "du *", "effect": "allow" },
+wi    { "action": "shell", "resource": "mkdir *", "effect": "allow" },
     { "action": "shell", "resource": "which *", "effect": "allow" },
     { "action": "shell", "resource": "realpath *", "effect": "allow" },
     { "action": "shell", "resource": "echo *", "effect": "allow" },
