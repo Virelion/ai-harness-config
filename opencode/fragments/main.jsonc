@@ -3,7 +3,6 @@
   "permissions": [
     // Ask before running shell commands by default.
     { "action": "shell", "resource": "*", "effect": "ask" },
-
     // Ask before access outside the current project/worktree.
     { "action": "external_directory", "resource": "*", "effect": "ask" }
   ]

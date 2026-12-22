@@ -1,6 +1,6 @@
 {
   "permissions": [
-    // Gradle wrapper and artifacts
+    // Gradle wrapper
     { "action": "shell", "resource": "./gradlew *", "effect": "allow" },
     { "action": "shell", "resource": "gradlew *", "effect": "allow" }
   ]

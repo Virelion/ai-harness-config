@@ -1,7 +1,8 @@
 {
-  "$schema": "https://opencode.ai/config.json",
   "permissions": [
+    // Allow all git commands by default.
     { "action": "shell", "resource": "git *", "effect": "allow" },
+    // Ask before history-altering commands.
     { "action": "shell", "resource": "git commit *", "effect": "ask" },
     { "action": "shell", "resource": "git push *", "effect": "ask" },
     { "action": "shell", "resource": "git merge *", "effect": "ask" },

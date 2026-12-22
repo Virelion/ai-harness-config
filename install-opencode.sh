@@ -9,9 +9,12 @@ Usage: install-opencode.sh [fragment ...]
 
 Builds opencode config from selected fragments and installs it.
 
+Fragment CLI order does not matter (permissions are auto-classified:
+base/wildcard -> allow -> ask -> deny).
+
 Examples:
   ./install-opencode.sh main linux git gradle godot local-ai
-  ./install-opencode.sh main linux git
+  ./install-opencode.sh git local-ai main linux
 
 If no fragments are provided, installs the previously built
 opencode/build/opencode.jsonc (if present).
