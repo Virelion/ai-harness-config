@@ -12,22 +12,35 @@ Usage: merge-configs [fragment ...]
 
 Merges selected OpenCode config fragments into build/opencode.jsonc.
 
-Fragments are JSONC files in fragments/<name>.jsonc. They are merged in the
-order given, so put base fragments first (e.g. main/linux) and more specific
-overrides later. Permission rules are order-sensitive: the last matching rule
-wins.
+Fragments are JSONC files in fragments/<name>.jsonc.
+Fragment order on the command line does not matter: permission rules are
+auto-classified and compiled in a fixed semantic order:
+  base (wildcard defaults) -> allow -> ask -> deny
 
 Examples:
   ./merge-configs main linux git gradle godot local-ai
-  ./merge-configs main local-ai
+  ./merge-configs git local-ai main linux
 
-Available fragments:
-  main      - base schema + default ask rules (shell/external_directory)
-  linux     - common read-only shell command allows
-  git       - git allow/ask rules
-  gradle    - Gradle wrapper permissions
-  godot     - Godot 4 CLI permissions
-  local-ai  - local Ollama model/provider/compaction settings
+Fragment permission format (native OpenCode, recommended):
+  {
+    "permissions": [
+      { "action": "shell", "resource": "git *", "effect": "allow" },
+      { "action": "shell", "resource": "git push *", "effect": "ask" }
+    ]
+  }
+
+Rules are classified automatically by resource/effect:
+  - resource == "*" and effect != "deny" -> base (broad default)
+  - effect == "deny"                      -> deny
+  - effect == "ask"                       -> ask
+  - otherwise                             -> allow
+
+Within each bucket rules are sorted deterministically (and deduped) so
+fragment/CLI order does not affect output.
+
+Non-permission fields are deep-merged (objects merge, arrays append,
+scalars last-wins). Legacy bucket objects ({base,allow,ask,deny}) are
+also supported for backward compatibility.
 USAGE
 }
 
@@ -51,37 +64,77 @@ fi
 
 mkdir -p "$BUILD_DIR"
 
-# Strip // line comments and /* */ block comments from JSONC (simple, line-oriented).
+# Strip JSONC comments while preserving strings. Uses python3 when available
+# for correctness (handles // inside strings); falls back to a simple sed pass.
 strip_jsonc() {
   local file="$1"
-  # Remove block comments, then remove full-line and trailing // comments.
-  # This is intentionally simple and works for the fragment style used here.
-  sed -E \
-    -e 's|/\*[^*]*\*+([^/*][^*]*\*+)*/||g' \
-    -e 's|^[[:space:]]*//.*$||' \
-    -e 's|([^:])//.*$|\1|' \
-    "$file"
-}
+  if command -v python3 >/dev/null 2>&1; then
+    python3 - "$file" <<'PY'
+import sys
 
-# Deep-merge two JSON values:
-# - objects: recursive merge
-# - arrays: concatenate (append)
-# - scalars/null: right side wins
-merge_json() {
-  jq -s '
-    def deepmerge($a; $b):
-      if ($a | type) == "object" and ($b | type) == "object" then
-        reduce (($a | keys_unsorted) + ($b | keys_unsorted) | unique[]) as $k
-          ({}; . + { ($k): deepmerge($a[$k]; $b[$k]) })
-      elif ($a | type) == "array" and ($b | type) == "array" then
-        $a + $b
-      elif $b == null then
-        $a
-      else
-        $b
-      end;
-    reduce .[] as $item ({}; deepmerge(.; $item))
-  ' "$@"
+path = sys.argv[1]
+s = open(path, 'r', encoding='utf-8').read()
+out = []
+i = 0
+n = len(s)
+in_str = False
+in_line = False
+in_block = False
+escape = False
+quote = '"'
+while i < n:
+    ch = s[i]
+    nxt = s[i + 1] if i + 1 < n else ''
+    if in_line:
+        if ch == '\n':
+            in_line = False
+            out.append(ch)
+        i += 1
+        continue
+    if in_block:
+        if ch == '*' and nxt == '/':
+            in_block = False
+            i += 2
+        else:
+            if ch == '\n':
+                out.append(ch)
+            i += 1
+        continue
+    if in_str:
+        out.append(ch)
+        if escape:
+            escape = False
+        elif ch == '\\':
+            escape = True
+        elif ch == quote:
+            in_str = False
+        i += 1
+        continue
+    if ch == '"':
+        in_str = True
+        out.append(ch)
+        i += 1
+        continue
+    if ch == '/' and nxt == '/':
+        in_line = True
+        i += 2
+        continue
+    if ch == '/' and nxt == '*':
+        in_block = True
+        i += 2
+        continue
+    out.append(ch)
+    i += 1
+sys.stdout.write(''.join(out))
+PY
+  else
+    # Fallback: simple line-oriented stripping (may mishandle // inside strings).
+    sed -E \
+      -e 's|/\*[^*]*\*+([^/*][^*]*\*+)*/||g' \
+      -e 's|^[[:space:]]*//.*$||' \
+      -e 's|([^:])//.*$|\1|' \
+      "$file"
+  fi
 }
 
 tmp_files=()
@@ -92,6 +145,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
+names=()
 for name in "$@"; do
   fragment="$FRAGMENTS_DIR/$name.jsonc"
   if [[ ! -f "$fragment" ]]; then
@@ -107,8 +161,76 @@ for name in "$@"; do
   tmp="$(mktemp)"
   tmp_files+=("$tmp")
   strip_jsonc "$fragment" | jq '.' > "$tmp"
+  names+=("$name")
 done
 
-merge_json "${tmp_files[@]}" > "$OUTPUT_FILE"
+# Merge non-permission config, then compile permissions into a final array.
+# Rules are auto-classified so fragment CLI order does not affect precedence.
+# Fixed output order: base (wildcard defaults) -> allow -> ask -> deny.
+# Within each bucket, rules are sorted deterministically and deduped.
+# Supports both native permission arrays and legacy bucket objects.
+jq -s '
+  def deepmerge($a; $b):
+    if ($a | type) == "object" and ($b | type) == "object" then
+      reduce (($a | keys_unsorted) + ($b | keys_unsorted) | unique[]) as $k
+        ({}; . + { ($k): deepmerge($a[$k]; $b[$k]) })
+    elif ($a | type) == "array" and ($b | type) == "array" then
+      $a + $b
+    elif $b == null then
+      $a
+    else
+      $b
+    end;
 
-echo "Built $OUTPUT_FILE from fragments: $*"
+  def as_bucket($name):
+    if ($name | type) == "array" then $name else [] end;
+
+  # Classify a single native permission rule into a bucket name.
+  # Wildcard defaults go to base unless they are explicit denies.
+  def classify_rule:
+    if (.resource == "*" and .effect != "deny") then "base"
+    elif (.effect == "deny") then "deny"
+    elif (.effect == "ask") then "ask"
+    else "allow"
+    end;
+
+  # Deterministic ordering/dedupe for rules inside a bucket.
+  def normalize_bucket($arr):
+    ($arr // []) | unique_by([.action, .resource, .effect, (. | tostring)]) | sort_by(.action, .resource, .effect, (. | tostring));
+
+  # Convert a permissions value (array or legacy bucket object) into buckets.
+  def perm_buckets($p):
+    if ($p | type) == "array" then
+      reduce $p[] as $r ({ base: [], allow: [], ask: [], deny: [] };
+        .[($r | classify_rule)] += [$r]
+      )
+    elif ($p | type) == "object" then
+      {
+        base:  as_bucket($p.base),
+        allow: as_bucket($p.allow),
+        ask:   as_bucket($p.ask),
+        deny:  as_bucket($p.deny)
+      }
+    else
+      { base: [], allow: [], ask: [], deny: [] }
+    end;
+
+  . as $fragments
+  | (reduce $fragments[] as $f ({}; deepmerge(.; ($f | del(.permissions))))) as $merged
+  | (reduce $fragments[] as $f (
+      { base: [], allow: [], ask: [], deny: [] };
+      (perm_buckets($f.permissions)) as $p
+      | .base  += $p.base
+      | .allow += $p.allow
+      | .ask   += $p.ask
+      | .deny  += $p.deny
+    )) as $perms
+  | $merged
+  | if (($perms.base + $perms.allow + $perms.ask + $perms.deny) | length) > 0 then
+      .permissions = (normalize_bucket($perms.base) + normalize_bucket($perms.allow) + normalize_bucket($perms.ask) + normalize_bucket($perms.deny))
+    else
+      .
+    end
+' "${tmp_files[@]}" > "$OUTPUT_FILE"
+
+echo "Built $OUTPUT_FILE from fragments: ${names[*]}"

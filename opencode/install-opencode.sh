@@ -13,12 +13,12 @@ Usage: install-opencode.sh [fragment ...]
 Builds a merged opencode.jsonc from selected fragments, then installs it
 to ~/.config/opencode (or $XDG_CONFIG_HOME/opencode).
 
-Fragments are merged in order; put base fragments first (main/linux), then
-more specific ones. Permission rules are order-sensitive (last match wins).
+Fragment CLI order does not matter. Permission rules are auto-classified and
+compiled in a fixed order: base (wildcard *) -> allow -> ask -> deny.
 
 Examples:
   ./install-opencode.sh main linux git gradle godot local-ai
-  ./install-opencode.sh main linux git
+  ./install-opencode.sh git local-ai main linux
   ./install-opencode.sh              # installs existing build/opencode.jsonc
 
 Available fragments:
@@ -43,7 +43,7 @@ fi
 if [[ ! -f "$MERGED_CONFIG" ]]; then
   echo "Error: $MERGED_CONFIG not found." >&2
   echo "Run with fragment names to build it first, e.g.:" >&2
-  echo "  ./install-opencode.sh github java godot local-ai" >&2
+  echo "  ./install-opencode.sh main linux git gradle godot local-ai" >&2
   exit 1
 fi
 

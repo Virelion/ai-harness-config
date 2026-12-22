@@ -24,8 +24,8 @@ Build/install examples:
 # Build + install a combined config
 ./install-opencode.sh main linux git gradle godot local-ai
 
-# Build only
-./opencode/merge-configs main linux git
+# Build only (CLI order does not matter)
+./opencode/merge-configs git local-ai main linux
 
 # Install previously built opencode/build/opencode.jsonc
 ./install-opencode.sh
@@ -34,8 +34,12 @@ Build/install examples:
 `merge-configs` requires `jq` (`sudo apt install jq` on Ubuntu/Debian). During install, the selected merged config is copied to `~/.config/opencode/opencode.jsonc` and `opencode/AGENTS.md` is copied alongside it.
 
 Notes:
-- Fragments are merged in the order given; arrays like `permissions` are appended.
-- Permission rules are order-sensitive: the **last matching rule wins**, so keep base fragments (`main`/`linux`) first and specific overrides later.
+- Fragment CLI order does **not** matter for permissions.
+- Fragments use the **native OpenCode permission format** (`"permissions": [ { action, resource, effect }, ... ]`).
+- `merge-configs` auto-classifies each rule by `resource`/`effect` and compiles a final array in fixed order: `base` (wildcard `resource == "*"`, except deny) -> `allow` -> `ask` -> `deny` (last match wins in OpenCode, so ask/deny override allows).
+- Within each bucket, rules are sorted/deduped deterministically so output is independent of fragment/CLI order.
+- Non-permission fields are deep-merged (objects merge, arrays append, scalars last-wins).
+- Legacy bucket fragments (`{"permissions": {"base":..., "allow":..., "ask":..., "deny":...}}`) are still supported for backward compatibility.
 
 ## Target machine (optimization baseline)
 
