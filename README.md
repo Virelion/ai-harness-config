@@ -36,7 +36,8 @@ Build/install examples:
 Notes:
 - Fragment CLI order does **not** matter for permissions.
 - Fragments use the **native OpenCode permission format** (`"permissions": [ { action, resource, effect }, ... ]`).
-- `merge-configs` auto-classifies each rule by `resource`/`effect` and compiles a final array in fixed order: `base` (`resource == "*"`) -> `allow` -> `ask` -> `deny` (last match wins in OpenCode, so ask/deny override allows).
+- `merge-configs` auto-classifies each rule by `resource`/`effect` and compiles a final array in fixed order: `base` (wildcard `resource == "*"`, except deny) -> `allow` -> `ask` -> `deny` (last match wins in OpenCode, so ask/deny override allows).
+- Within each bucket, rules are sorted/deduped deterministically so output is independent of fragment/CLI order.
 - Non-permission fields are deep-merged (objects merge, arrays append, scalars last-wins).
 - Legacy bucket fragments (`{"permissions": {"base":..., "allow":..., "ask":..., "deny":...}}`) are still supported for backward compatibility.
 
