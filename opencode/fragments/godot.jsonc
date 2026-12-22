@@ -1,0 +1,6 @@
+{
+  "permissions": [
+    // Godot 4 CLI commands
+    { "action": "shell", "resource": "godot-4 *", "effect": "allow" }
+  ]
+}

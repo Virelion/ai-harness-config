@@ -1,0 +1,34 @@
+{
+  "model": "ollama/qwen-thinking-max-context:0.5.0",
+  "compaction": {
+    "auto": true,
+    "buffer": "15%",
+    "keep": {
+      "tokens": 8000
+    }
+  },
+  "providers": {
+    "ollama": {
+      "models": {
+        "qwen-copilot-thinking:0.5.0": {
+          "limit": {
+            "context": 32768,
+            "output": 8192
+          }
+        },
+        "qwen-thinking-long-context:0.5.0": {
+          "limit": {
+            "context": 49152,
+            "output": 8192
+          }
+        },
+        "qwen-thinking-max-context:0.5.0": {
+          "limit": {
+            "context": 81920,
+            "output": 8192
+          }
+        }
+      }
+    }
+  }
+}

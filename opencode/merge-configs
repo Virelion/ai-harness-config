@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+FRAGMENTS_DIR="$SCRIPT_DIR/fragments"
+BUILD_DIR="$SCRIPT_DIR/build"
+OUTPUT_FILE="$BUILD_DIR/opencode.jsonc"
+
+usage() {
+  cat <<'USAGE'
+Usage: merge-configs [fragment ...]
+
+Merges selected OpenCode config fragments into build/opencode.jsonc.
+
+Fragments are JSONC files in fragments/<name>.jsonc. They are merged in the
+order given, so put base fragments first (e.g. main/linux) and more specific
+overrides later. Permission rules are order-sensitive: the last matching rule
+wins.
+
+Examples:
+  ./merge-configs main linux git gradle godot local-ai
+  ./merge-configs main local-ai
+
+Available fragments:
+  main      - base schema + default ask rules (shell/external_directory)
+  linux     - common read-only shell command allows
+  git       - git allow/ask rules
+  gradle    - Gradle wrapper permissions
+  godot     - Godot 4 CLI permissions
+  local-ai  - local Ollama model/provider/compaction settings
+USAGE
+}
+
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  usage
+  exit 0
+fi
+
+if ! command -v jq >/dev/null 2>&1; then
+  echo "Error: jq is required but was not found in PATH." >&2
+  echo "Install it with: sudo apt install jq" >&2
+  exit 1
+fi
+
+if [[ $# -eq 0 ]]; then
+  echo "Error: specify at least one fragment name." >&2
+  echo >&2
+  usage >&2
+  exit 1
+fi
+
+mkdir -p "$BUILD_DIR"
+
+# Strip // line comments and /* */ block comments from JSONC (simple, line-oriented).
+strip_jsonc() {
+  local file="$1"
+  # Remove block comments, then remove full-line and trailing // comments.
+  # This is intentionally simple and works for the fragment style used here.
+  sed -E \
+    -e 's|/\*[^*]*\*+([^/*][^*]*\*+)*/||g' \
+    -e 's|^[[:space:]]*//.*$||' \
+    -e 's|([^:])//.*$|\1|' \
+    "$file"
+}
+
+# Deep-merge two JSON values:
+# - objects: recursive merge
+# - arrays: concatenate (append)
+# - scalars/null: right side wins
+merge_json() {
+  jq -s '
+    def deepmerge($a; $b):
+      if ($a | type) == "object" and ($b | type) == "object" then
+        reduce (($a | keys_unsorted) + ($b | keys_unsorted) | unique[]) as $k
+          ({}; . + { ($k): deepmerge($a[$k]; $b[$k]) })
+      elif ($a | type) == "array" and ($b | type) == "array" then
+        $a + $b
+      elif $b == null then
+        $a
+      else
+        $b
+      end;
+    reduce .[] as $item ({}; deepmerge(.; $item))
+  ' "$@"
+}
+
+tmp_files=()
+cleanup() {
+  if [[ ${#tmp_files[@]} -gt 0 ]]; then
+    rm -f "${tmp_files[@]}"
+  fi
+}
+trap cleanup EXIT
+
+for name in "$@"; do
+  fragment="$FRAGMENTS_DIR/$name.jsonc"
+  if [[ ! -f "$fragment" ]]; then
+    echo "Error: unknown fragment '$name' (expected $fragment)" >&2
+    echo "Available fragments:" >&2
+    for f in "$FRAGMENTS_DIR"/*.jsonc; do
+      [[ -e "$f" ]] || continue
+      basename "$f" .jsonc | sed 's/^/  - /' >&2
+    done
+    exit 1
+  fi
+
+  tmp="$(mktemp)"
+  tmp_files+=("$tmp")
+  strip_jsonc "$fragment" | jq '.' > "$tmp"
+done
+
+merge_json "${tmp_files[@]}" > "$OUTPUT_FILE"
+
+echo "Built $OUTPUT_FILE from fragments: $*"

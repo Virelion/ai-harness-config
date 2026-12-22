@@ -6,6 +6,37 @@ This repository stores the versioned config/templates used by:
 - `opencode/` -> installed to `~/.config/opencode/` via `./install-opencode.sh`
 - `copilot/` -> installed to `~/.copilot/` via `./install-copilot.sh`
 
+## OpenCode config fragments
+
+OpenCode config is composed from small JSONC fragments in `opencode/fragments/` and merged into a generated `opencode/build/opencode.jsonc` (gitignored).
+
+Available fragments:
+- `main` — base schema + default ask rules (`shell *`, `external_directory *`)
+- `linux` — common read-only shell command allows
+- `git` — git allow/ask rules
+- `gradle` — Gradle wrapper permissions
+- `godot` — Godot 4 CLI permissions
+- `local-ai` — local Ollama model, provider context limits, and compaction settings
+
+Build/install examples:
+
+```bash
+# Build + install a combined config
+./install-opencode.sh main linux git gradle godot local-ai
+
+# Build only
+./opencode/merge-configs main linux git
+
+# Install previously built opencode/build/opencode.jsonc
+./install-opencode.sh
+```
+
+`merge-configs` requires `jq` (`sudo apt install jq` on Ubuntu/Debian). During install, the selected merged config is copied to `~/.config/opencode/opencode.jsonc` and `opencode/AGENTS.md` is copied alongside it.
+
+Notes:
+- Fragments are merged in the order given; arrays like `permissions` are appended.
+- Permission rules are order-sensitive: the **last matching rule wins**, so keep base fragments (`main`/`linux`) first and specific overrides later.
+
 ## Target machine (optimization baseline)
 
 This setup is optimized for the following local machine:
